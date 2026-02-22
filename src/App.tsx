@@ -5,6 +5,7 @@ import PostProcessing from './components/PostProcessing'
 import TTSControl from './components/TTSControl'
 import SceneBuilder from './components/SceneBuilder'
 import EmotionControl from './components/EmotionControl'
+import AnimationControl from './components/AnimationControl'
 
 function App() {
   const [lines, setLines] = useState<string[]>([])
@@ -33,6 +34,7 @@ function App() {
         <MetaHumanPresets onCommand={handleCommand} />
         <PostProcessing onCommand={handleCommand} />
         <EmotionControl onCommand={handleCommand} />
+        <AnimationControl onCommand={handleCommand} />
         <TTSControl onCommand={handleCommand} />
         <SceneBuilder onCommand={handleCommand} />
       </div>
