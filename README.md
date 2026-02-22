@@ -4,18 +4,28 @@ React frontend for controlling MetaHuman characters in Unreal Engine via Pixel S
 
 All command definitions are served from a Supabase Edge Function behind API key auth. **Zero command strings exist in this source code** — the frontend fetches button labels, slider configs, animation metadata, preset definitions, and command templates from the API at runtime, then fills in parameter values client-side.
 
+## Related Repos
+
+| Repo | Purpose |
+|------|---------|
+| [Embody-Patches](https://github.com/StarOfOman/Embody-Patches) | JSON + TXT command definitions that power this UI. Devs and AI agents read these to understand every available command, its parameters, ranges, and format. When patches roll out, pull the latest and your agents can auto-update your integration. |
+
+The Patches repo is the source of truth for what the API serves. This UI repo shows how to consume it. Together they give developers and their agents everything needed to build on the Embody platform without reverse-engineering commands.
+
 ## Architecture
 
 ```
+Embody-Patches repo (command specs)
+    |
+    | build script bakes JSON into Edge Function
+    v
+Supabase Edge Function (API key gated)
+    |
+    | GET /commands?path=...
+    v
 Browser (this UI)
     |
-    | fetch command definitions (x-api-key + anon key)
-    v
-Supabase Edge Function
-    |
-    | returns JSON command specs
-    v
-Browser builds commands from templates
+    | fetches templates, fills in params client-side
     |
     | sends filled commands via WebRTC DataChannel
     v
