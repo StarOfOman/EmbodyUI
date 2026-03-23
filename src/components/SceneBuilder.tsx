@@ -245,25 +245,43 @@ export default function SceneBuilder({ onCommand }: Props) {
     return idx > 0 ? template.slice(0, idx) : ''
   }
 
+  // Loading state for preset sequencing
+  const [isLoadingPreset, setIsLoadingPreset] = useState(false)
+
   /** Load an environment preset */
   const loadPreset = useCallback((preset: ScenePreset) => {
+    if (isLoadingPreset) return
     setActivePreset(preset.name)
-    if (preset.commands) {
-      // Preset with embedded commands (e.g. Default)
-      for (const cmd of preset.commands) {
-        onCommand(cmd)
-      }
-    } else {
-      // For presets without commands, send clear + the preset name
-      // The loading sequence from the API notes
-      if (meta?.spawnTemplates.deleteAll) onCommand(meta.spawnTemplates.deleteAll)
-      if (meta?.lightingTemplates.intensity) {
-        onCommand(meta.lightingTemplates.intensity.replace('{value}', '0'))
-      }
-    }
     setSpawnedObjects([])
     setSelectedObject(null)
-  }, [meta, onCommand])
+
+    // 1) Send SPWND to clear all objects
+    onCommand('SPWND')
+
+    // 2) Send DL_Int_0 to disable directional light
+    if (meta?.lightingTemplates.intensity) {
+      onCommand(meta.lightingTemplates.intensity.replace('{value}', '0'))
+    }
+
+    // If default or no commands, stop here
+    if (!preset.commands || preset.commands.length === 0 || preset.name === 'Default') return
+
+    // 3) Wait 500ms for clear, then send each SPWN command with 10ms delay
+    setIsLoadingPreset(true)
+    setTimeout(() => {
+      let i = 0
+      const sendNext = () => {
+        if (i < preset.commands!.length) {
+          onCommand(preset.commands![i])
+          i++
+          setTimeout(sendNext, 10)
+        } else {
+          setIsLoadingPreset(false)
+        }
+      }
+      sendNext()
+    }, 500)
+  }, [meta, onCommand, isLoadingPreset])
 
   /** Spawn an object */
   const spawnObject = useCallback((category: string, object: string) => {
